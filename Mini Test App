@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(QuizApp());
+
+class QuizApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Mini Test App',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: SubjectSelectionPage(),
+    );
+  }
+}
+
+class SubjectSelectionPage extends StatelessWidget {
+  final List<String> subjects = ['Mathematics', 'Science'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Select Subject')),
+      body: ListView.builder(
+        itemCount: subjects.length,
+        itemBuilder: (context, index) {
+          return ListTile(
+            title: Text(subjects[index]),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => QuizPage(subject: subjects[index]),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class Question {
+  final String questionText;
+  final List<String> options;
+  final int correctOptionIndex;
+
+  Question({
+    required this.questionText,
+    required this.options,
+    required this.correctOptionIndex,
+  });
+}
+
+class QuizPage extends StatefulWidget {
+  final String subject;
+
+  QuizPage({required this.subject});
+
+  @override
+  _QuizPageState createState() => _QuizPageState();
+}
+
+class _QuizPageState extends State<QuizPage> {
+  int currentQuestionIndex = 0;
+  int score = 0;
+
+  late List<Question> questions;
+
+  @override
+  void initState() {
+    super.initState();
+    questions = getQuestionsForSubject(widget.subject);
+  }
+
+  List<Question> getQuestionsForSubject(String subject) {
+    if (subject == 'Mathematics') {
+      return [
+        Question(
+          questionText: 'What is 2 + 2?',
+          options: ['3', '4', '5', '6'],
+          correctOptionIndex: 1,
+        ),
+        Question(
+            questionText: 'What is the square root of 16?',
+            options: ['3', '4', '5', '6'],
+            correctOptionIndex: 1),
+      ];
+    } else if (subject == 'Science') {
+      return [
+        Question(
+          questionText: 'What planet is known as the Red Planet?',
+          options: ['Earth', 'Mars', 'Jupiter', 'Saturn'],
+          correctOptionIndex: 1,
+        ),
+        Question(
+            questionText: 'What is H2O?',
+            options: ['Oxygen', 'Hydrogen', 'Water', 'Helium'],
+            correctOptionIndex: 2),
+      ];
+    } else {
+      return [];
+    }
+  }
+
+  void answerQuestion(int selectedOption) {
+    if (questions[currentQuestionIndex].correctOptionIndex == selectedOption) {
+      score++;
+    }
+
+    if (currentQuestionIndex + 1 < questions.length) {
+      setState(() {
+        currentQuestionIndex++;
+      });
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ResultPage(score: score, total: questions.length),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentQuestion = questions[currentQuestionIndex];
+
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.subject)),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Question ${currentQuestionIndex + 1}/${questions.length}',
+              style: TextStyle(fontSize: 20),
+            ),
+            SizedBox(height: 20),
+            Text(
+              currentQuestion.questionText,
+              style: TextStyle(fontSize: 18),
+            ),
+            SizedBox(height: 20),
+            ...currentQuestion.options.asMap().entries.map((entry) {
+              int idx = entry.key;
+              String answer = entry.value;
+              return ElevatedButton(
+                onPressed: () => answerQuestion(idx),
+                child: Text(answer),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 50),
+                ),
+              );
+            }).toList(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ResultPage extends StatelessWidget {
+  final int score;
+  final int total;
+
+  ResultPage({required this.score, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Your Result')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'You scored $score out of $total!',
+              style: TextStyle(fontSize: 24),
+            ),
+            SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.popUntil(context, (route) => route.isFirst);
+              },
+              child: Text('Try Again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
